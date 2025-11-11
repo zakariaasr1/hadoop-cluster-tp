@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="chrome://browser/content/contentSearchUI.css" />
     <link rel="stylesheet" href="chrome://newtab/content/css/activity-stream.css" />
   </head>
-  <!-- Cached: Tue, 11 Nov 2025 01:44:55 GMT -->
+  <!-- Cached: Tue, 11 Nov 2025 01:54:55 GMT -->
   <body class="activity-stream">
     <div id="header-asrouter-container" role="presentation"></div>
     <div id="root">
@@ -71,9 +71,9 @@ window.__STARTUP_STATE__ = {
 			},
 			{
 				"bookmarkGuid": null,
-				"frecency": 200,
+				"frecency": 300,
 				"guid": "Sc6nOLKtr5Mm",
-				"lastVisitDate": 1762825160144,
+				"lastVisitDate": 1762825879575,
 				"title": "zakariaasr1/hadoop-cluster-tp: TP Hadoop Cluster avec Docker",
 				"url": "https://github.com/zakariaasr1/hadoop-cluster-tp",
 				"type": "history",
@@ -1940,4 +1940,4 @@ window.__STARTUP_STATE__ = {
 	}
 };
 
-¶ŸÌ@•¶           i•HÔ­2ÿÿÿÿ       :about:home alt-data 1;23397,script version 20251009121631  ¡ò
+2W¯™»           i—oHÔ®Òÿÿÿÿ       :about:home alt-data 1;23397,script version 20251009121631  ¡ò
