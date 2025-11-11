@@ -1,0 +1,560 @@
+Process Thread Dump: 
+47 active threads
+Thread 59 (Scheduler-673586830):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 18
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1093)
+    java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:809)
+    java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1074)
+    java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1134)
+    java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+    java.lang.Thread.run(Thread.java:750)
+Thread 58 (CacheReplicationMonitor(613125296)):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 5
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:2163)
+    org.apache.hadoop.hdfs.server.blockmanagement.CacheReplicationMonitor.run(CacheReplicationMonitor.java:181)
+Thread 57 (org.apache.hadoop.hdfs.server.namenode.FSNamesystem$LazyPersistFileScrubber@2d8f2f3a):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 2
+  Stack:
+    java.lang.Thread.sleep(Native Method)
+    org.apache.hadoop.hdfs.server.namenode.FSNamesystem$LazyPersistFileScrubber.run(FSNamesystem.java:4178)
+    java.lang.Thread.run(Thread.java:750)
+Thread 56 (org.apache.hadoop.hdfs.server.namenode.FSNamesystem$NameNodeEditLogRoller@588ab592):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 1
+  Stack:
+    java.lang.Thread.sleep(Native Method)
+    org.apache.hadoop.hdfs.server.namenode.FSNamesystem$NameNodeEditLogRoller.run(FSNamesystem.java:4087)
+    java.lang.Thread.run(Thread.java:750)
+Thread 55 (org.apache.hadoop.hdfs.server.namenode.FSNamesystem$NameNodeResourceMonitor@1b39fd82):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 24
+  Stack:
+    java.lang.Thread.sleep(Native Method)
+    org.apache.hadoop.hdfs.server.namenode.FSNamesystem$NameNodeResourceMonitor.run(FSNamesystem.java:4045)
+    java.lang.Thread.run(Thread.java:750)
+Thread 54 (org.apache.hadoop.hdfs.server.namenode.LeaseManager$Monitor@547e29a4):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 59
+  Stack:
+    java.lang.Thread.sleep(Native Method)
+    org.apache.hadoop.hdfs.server.namenode.LeaseManager$Monitor.run(LeaseManager.java:534)
+    java.lang.Thread.run(Thread.java:750)
+Thread 52 (pool-4-thread-1):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 1
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1093)
+    java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:809)
+    java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1074)
+    java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1134)
+    java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+    java.lang.Thread.run(Thread.java:750)
+Thread 51 (AsyncAppender-Dispatcher-Thread-33):
+  State: WAITING
+  Blocked count: 0
+  Waited count: 1
+  Waiting on java.util.ArrayList@22f25daf
+  Stack:
+    java.lang.Object.wait(Native Method)
+    java.lang.Object.wait(Object.java:502)
+    org.apache.log4j.AsyncAppender$Dispatcher.run(AsyncAppender.java:548)
+    java.lang.Thread.run(Thread.java:750)
+Thread 50 (IPC Server handler 9 on 9000):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 116
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    java.util.concurrent.LinkedBlockingQueue.poll(LinkedBlockingQueue.java:467)
+    org.apache.hadoop.ipc.CallQueueManager.take(CallQueueManager.java:288)
+    org.apache.hadoop.ipc.Server$Handler.run(Server.java:2668)
+Thread 49 (IPC Server handler 8 on 9000):
+  State: TIMED_WAITING
+  Blocked count: 4
+  Waited count: 118
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    java.util.concurrent.LinkedBlockingQueue.poll(LinkedBlockingQueue.java:467)
+    org.apache.hadoop.ipc.CallQueueManager.take(CallQueueManager.java:288)
+    org.apache.hadoop.ipc.Server$Handler.run(Server.java:2668)
+Thread 48 (IPC Server handler 7 on 9000):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 117
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    java.util.concurrent.LinkedBlockingQueue.poll(LinkedBlockingQueue.java:467)
+    org.apache.hadoop.ipc.CallQueueManager.take(CallQueueManager.java:288)
+    org.apache.hadoop.ipc.Server$Handler.run(Server.java:2668)
+Thread 47 (IPC Server handler 6 on 9000):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 116
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    java.util.concurrent.LinkedBlockingQueue.poll(LinkedBlockingQueue.java:467)
+    org.apache.hadoop.ipc.CallQueueManager.take(CallQueueManager.java:288)
+    org.apache.hadoop.ipc.Server$Handler.run(Server.java:2668)
+Thread 46 (IPC Server handler 5 on 9000):
+  State: TIMED_WAITING
+  Blocked count: 2
+  Waited count: 119
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    java.util.concurrent.LinkedBlockingQueue.poll(LinkedBlockingQueue.java:467)
+    org.apache.hadoop.ipc.CallQueueManager.take(CallQueueManager.java:288)
+    org.apache.hadoop.ipc.Server$Handler.run(Server.java:2668)
+Thread 45 (IPC Server handler 4 on 9000):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 116
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    java.util.concurrent.LinkedBlockingQueue.poll(LinkedBlockingQueue.java:467)
+    org.apache.hadoop.ipc.CallQueueManager.take(CallQueueManager.java:288)
+    org.apache.hadoop.ipc.Server$Handler.run(Server.java:2668)
+Thread 44 (IPC Server handler 3 on 9000):
+  State: TIMED_WAITING
+  Blocked count: 4
+  Waited count: 118
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    java.util.concurrent.LinkedBlockingQueue.poll(LinkedBlockingQueue.java:467)
+    org.apache.hadoop.ipc.CallQueueManager.take(CallQueueManager.java:288)
+    org.apache.hadoop.ipc.Server$Handler.run(Server.java:2668)
+Thread 43 (IPC Server handler 2 on 9000):
+  State: TIMED_WAITING
+  Blocked count: 5
+  Waited count: 118
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    java.util.concurrent.LinkedBlockingQueue.poll(LinkedBlockingQueue.java:467)
+    org.apache.hadoop.ipc.CallQueueManager.take(CallQueueManager.java:288)
+    org.apache.hadoop.ipc.Server$Handler.run(Server.java:2668)
+Thread 42 (IPC Server handler 1 on 9000):
+  State: TIMED_WAITING
+  Blocked count: 8
+  Waited count: 117
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    java.util.concurrent.LinkedBlockingQueue.poll(LinkedBlockingQueue.java:467)
+    org.apache.hadoop.ipc.CallQueueManager.take(CallQueueManager.java:288)
+    org.apache.hadoop.ipc.Server$Handler.run(Server.java:2668)
+Thread 41 (IPC Server handler 0 on 9000):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 117
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    java.util.concurrent.LinkedBlockingQueue.poll(LinkedBlockingQueue.java:467)
+    org.apache.hadoop.ipc.CallQueueManager.take(CallQueueManager.java:288)
+    org.apache.hadoop.ipc.Server$Handler.run(Server.java:2668)
+Thread 33 (IPC Server listener on 9000):
+  State: RUNNABLE
+  Blocked count: 0
+  Waited count: 0
+  Stack:
+    sun.nio.ch.EPollArrayWrapper.epollWait(Native Method)
+    sun.nio.ch.EPollArrayWrapper.poll(EPollArrayWrapper.java:269)
+    sun.nio.ch.EPollSelectorImpl.doSelect(EPollSelectorImpl.java:93)
+    sun.nio.ch.SelectorImpl.lockAndDoSelect(SelectorImpl.java:86)
+    sun.nio.ch.SelectorImpl.select(SelectorImpl.java:97)
+    sun.nio.ch.SelectorImpl.select(SelectorImpl.java:101)
+    org.apache.hadoop.ipc.Server$Listener.run(Server.java:1159)
+Thread 36 (IPC Server Responder):
+  State: RUNNABLE
+  Blocked count: 0
+  Waited count: 0
+  Stack:
+    sun.nio.ch.EPollArrayWrapper.epollWait(Native Method)
+    sun.nio.ch.EPollArrayWrapper.poll(EPollArrayWrapper.java:269)
+    sun.nio.ch.EPollSelectorImpl.doSelect(EPollSelectorImpl.java:93)
+    sun.nio.ch.SelectorImpl.lockAndDoSelect(SelectorImpl.java:86)
+    sun.nio.ch.SelectorImpl.select(SelectorImpl.java:97)
+    org.apache.hadoop.ipc.Server$Responder.doRunLoop(Server.java:1334)
+    org.apache.hadoop.ipc.Server$Responder.run(Server.java:1317)
+Thread 28 (Block report processor):
+  State: WAITING
+  Blocked count: 0
+  Waited count: 2
+  Waiting on java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject@20cfee52
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.park(LockSupport.java:175)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:2039)
+    java.util.concurrent.ArrayBlockingQueue.take(ArrayBlockingQueue.java:403)
+    org.apache.hadoop.hdfs.server.blockmanagement.BlockManager$BlockReportProcessingThread.processQueue(BlockManager.java:4916)
+    org.apache.hadoop.hdfs.server.blockmanagement.BlockManager$BlockReportProcessingThread.run(BlockManager.java:4905)
+Thread 27 (StorageInfoMonitor):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 1
+  Stack:
+    java.lang.Thread.sleep(Native Method)
+    org.apache.hadoop.hdfs.server.blockmanagement.BlockManager$StorageInfoDefragmenter.run(BlockManager.java:4592)
+    java.lang.Thread.run(Thread.java:750)
+Thread 26 (RedundancyMonitor):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 39
+  Stack:
+    java.lang.Thread.sleep(Native Method)
+    java.lang.Thread.sleep(Thread.java:342)
+    java.util.concurrent.TimeUnit.sleep(TimeUnit.java:386)
+    org.apache.hadoop.hdfs.server.blockmanagement.BlockManager$RedundancyMonitor.run(BlockManager.java:4557)
+    java.lang.Thread.run(Thread.java:750)
+Thread 29 (org.apache.hadoop.hdfs.server.blockmanagement.HeartbeatManager$Monitor@20f5281c):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 24
+  Stack:
+    java.lang.Thread.sleep(Native Method)
+    org.apache.hadoop.hdfs.server.blockmanagement.HeartbeatManager$Monitor.run(HeartbeatManager.java:456)
+    java.lang.Thread.run(Thread.java:750)
+Thread 39 (DatanodeAdminMonitor-0):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 4
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1093)
+    java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:809)
+    java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1074)
+    java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1134)
+    java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+    java.lang.Thread.run(Thread.java:750)
+Thread 38 (org.apache.hadoop.hdfs.server.blockmanagement.PendingReconstructionBlocks$PendingReconstructionMonitor@7646731d):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 1
+  Stack:
+    java.lang.Thread.sleep(Native Method)
+    org.apache.hadoop.hdfs.server.blockmanagement.PendingReconstructionBlocks$PendingReconstructionMonitor.run(PendingReconstructionBlocks.java:246)
+    java.lang.Thread.run(Thread.java:750)
+Thread 35 (IPC Server idle connection scanner for port 9000):
+  State: TIMED_WAITING
+  Blocked count: 1
+  Waited count: 13
+  Stack:
+    java.lang.Object.wait(Native Method)
+    java.util.TimerThread.mainLoop(Timer.java:552)
+    java.util.TimerThread.run(Timer.java:505)
+Thread 34 (Socket Reader #1 for port 9000):
+  State: RUNNABLE
+  Blocked count: 1
+  Waited count: 0
+  Stack:
+    sun.nio.ch.EPollArrayWrapper.epollWait(Native Method)
+    sun.nio.ch.EPollArrayWrapper.poll(EPollArrayWrapper.java:269)
+    sun.nio.ch.EPollSelectorImpl.doSelect(EPollSelectorImpl.java:93)
+    sun.nio.ch.SelectorImpl.lockAndDoSelect(SelectorImpl.java:86)
+    sun.nio.ch.SelectorImpl.select(SelectorImpl.java:97)
+    sun.nio.ch.SelectorImpl.select(SelectorImpl.java:101)
+    org.apache.hadoop.ipc.Server$Listener$Reader.doRunLoop(Server.java:1097)
+    org.apache.hadoop.ipc.Server$Listener$Reader.run(Server.java:1076)
+Thread 32 (FSEditLogAsync):
+  State: WAITING
+  Blocked count: 1
+  Waited count: 4
+  Waiting on java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject@283eb161
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.park(LockSupport.java:175)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:2039)
+    java.util.concurrent.ArrayBlockingQueue.take(ArrayBlockingQueue.java:403)
+    org.apache.hadoop.hdfs.server.namenode.FSEditLogAsync.dequeueEdit(FSEditLogAsync.java:221)
+    org.apache.hadoop.hdfs.server.namenode.FSEditLogAsync.run(FSEditLogAsync.java:229)
+    java.lang.Thread.run(Thread.java:750)
+Thread 25 (org.eclipse.jetty.server.session.HashSessionManager@7bbc8656Timer):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 5
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1093)
+    java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:809)
+    java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1074)
+    java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1134)
+    java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+    java.lang.Thread.run(Thread.java:750)
+Thread 24 (org.eclipse.jetty.server.session.HashSessionManager@68c9d179Timer):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 5
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1093)
+    java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:809)
+    java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1074)
+    java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1134)
+    java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+    java.lang.Thread.run(Thread.java:750)
+Thread 23 (org.eclipse.jetty.server.session.HashSessionManager@3de8f619Timer):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 5
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1093)
+    java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:809)
+    java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1074)
+    java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1134)
+    java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+    java.lang.Thread.run(Thread.java:750)
+Thread 22 (qtp225344427-22):
+  State: TIMED_WAITING
+  Blocked count: 2
+  Waited count: 12
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:392)
+    org.eclipse.jetty.util.thread.QueuedThreadPool.idleJobPoll(QueuedThreadPool.java:563)
+    org.eclipse.jetty.util.thread.QueuedThreadPool.access$800(QueuedThreadPool.java:48)
+    org.eclipse.jetty.util.thread.QueuedThreadPool$2.run(QueuedThreadPool.java:626)
+    java.lang.Thread.run(Thread.java:750)
+Thread 21 (qtp225344427-21):
+  State: TIMED_WAITING
+  Blocked count: 3
+  Waited count: 11
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:392)
+    org.eclipse.jetty.util.thread.QueuedThreadPool.idleJobPoll(QueuedThreadPool.java:563)
+    org.eclipse.jetty.util.thread.QueuedThreadPool.access$800(QueuedThreadPool.java:48)
+    org.eclipse.jetty.util.thread.QueuedThreadPool$2.run(QueuedThreadPool.java:626)
+    java.lang.Thread.run(Thread.java:750)
+Thread 20 (qtp225344427-20):
+  State: TIMED_WAITING
+  Blocked count: 7
+  Waited count: 11
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:392)
+    org.eclipse.jetty.util.thread.QueuedThreadPool.idleJobPoll(QueuedThreadPool.java:563)
+    org.eclipse.jetty.util.thread.QueuedThreadPool.access$800(QueuedThreadPool.java:48)
+    org.eclipse.jetty.util.thread.QueuedThreadPool$2.run(QueuedThreadPool.java:626)
+    java.lang.Thread.run(Thread.java:750)
+Thread 19 (qtp225344427-19):
+  State: TIMED_WAITING
+  Blocked count: 4
+  Waited count: 11
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:392)
+    org.eclipse.jetty.util.thread.QueuedThreadPool.idleJobPoll(QueuedThreadPool.java:563)
+    org.eclipse.jetty.util.thread.QueuedThreadPool.access$800(QueuedThreadPool.java:48)
+    org.eclipse.jetty.util.thread.QueuedThreadPool$2.run(QueuedThreadPool.java:626)
+    java.lang.Thread.run(Thread.java:750)
+Thread 18 (qtp225344427-18):
+  State: RUNNABLE
+  Blocked count: 5
+  Waited count: 12
+  Stack:
+    sun.nio.ch.EPollArrayWrapper.epollWait(Native Method)
+    sun.nio.ch.EPollArrayWrapper.poll(EPollArrayWrapper.java:269)
+    sun.nio.ch.EPollSelectorImpl.doSelect(EPollSelectorImpl.java:93)
+    sun.nio.ch.SelectorImpl.lockAndDoSelect(SelectorImpl.java:86)
+    sun.nio.ch.SelectorImpl.select(SelectorImpl.java:97)
+    sun.nio.ch.SelectorImpl.select(SelectorImpl.java:101)
+    org.eclipse.jetty.io.ManagedSelector$SelectorProducer.select(ManagedSelector.java:243)
+    org.eclipse.jetty.io.ManagedSelector$SelectorProducer.produce(ManagedSelector.java:191)
+    org.eclipse.jetty.util.thread.strategy.ExecuteProduceConsume.executeProduceConsume(ExecuteProduceConsume.java:249)
+    org.eclipse.jetty.util.thread.strategy.ExecuteProduceConsume.produceConsume(ExecuteProduceConsume.java:148)
+    org.eclipse.jetty.util.thread.strategy.ExecuteProduceConsume.run(ExecuteProduceConsume.java:136)
+    org.eclipse.jetty.util.thread.QueuedThreadPool.runJob(QueuedThreadPool.java:671)
+    org.eclipse.jetty.util.thread.QueuedThreadPool$2.run(QueuedThreadPool.java:589)
+    java.lang.Thread.run(Thread.java:750)
+Thread 17 (qtp225344427-17-acceptor-0@30a3b1be-ServerConnector@1224144a{HTTP/1.1,[http/1.1]}{0.0.0.0:9870}):
+  State: RUNNABLE
+  Blocked count: 0
+  Waited count: 1
+  Stack:
+    sun.nio.ch.ServerSocketChannelImpl.accept0(Native Method)
+    sun.nio.ch.ServerSocketChannelImpl.accept(ServerSocketChannelImpl.java:421)
+    sun.nio.ch.ServerSocketChannelImpl.accept(ServerSocketChannelImpl.java:249)
+    org.eclipse.jetty.server.ServerConnector.accept(ServerConnector.java:397)
+    org.eclipse.jetty.server.AbstractConnector$Acceptor.run(AbstractConnector.java:601)
+    org.eclipse.jetty.util.thread.QueuedThreadPool.runJob(QueuedThreadPool.java:671)
+    org.eclipse.jetty.util.thread.QueuedThreadPool$2.run(QueuedThreadPool.java:589)
+    java.lang.Thread.run(Thread.java:750)
+Thread 16 (qtp225344427-16):
+  State: TIMED_WAITING
+  Blocked count: 4
+  Waited count: 12
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    org.eclipse.jetty.util.BlockingArrayQueue.poll(BlockingArrayQueue.java:392)
+    org.eclipse.jetty.util.thread.QueuedThreadPool.idleJobPoll(QueuedThreadPool.java:563)
+    org.eclipse.jetty.util.thread.QueuedThreadPool.access$800(QueuedThreadPool.java:48)
+    org.eclipse.jetty.util.thread.QueuedThreadPool$2.run(QueuedThreadPool.java:626)
+    java.lang.Thread.run(Thread.java:750)
+Thread 15 (qtp225344427-15):
+  State: RUNNABLE
+  Blocked count: 6
+  Waited count: 11
+  Stack:
+    sun.management.ThreadImpl.getThreadInfo1(Native Method)
+    sun.management.ThreadImpl.getThreadInfo(ThreadImpl.java:185)
+    sun.management.ThreadImpl.getThreadInfo(ThreadImpl.java:144)
+    org.apache.hadoop.util.ReflectionUtils.printThreadInfo(ReflectionUtils.java:169)
+    org.apache.hadoop.http.HttpServer2$StackServlet.doGet(HttpServer2.java:1472)
+    javax.servlet.http.HttpServlet.service(HttpServlet.java:687)
+    javax.servlet.http.HttpServlet.service(HttpServlet.java:790)
+    org.eclipse.jetty.servlet.ServletHolder.handle(ServletHolder.java:848)
+    org.eclipse.jetty.servlet.ServletHandler$CachedChain.doFilter(ServletHandler.java:1772)
+    org.apache.hadoop.http.lib.StaticUserWebFilter$StaticUserFilter.doFilter(StaticUserWebFilter.java:110)
+    org.eclipse.jetty.servlet.ServletHandler$CachedChain.doFilter(ServletHandler.java:1759)
+    org.apache.hadoop.http.HttpServer2$QuotingInputFilter.doFilter(HttpServer2.java:1609)
+    org.eclipse.jetty.servlet.ServletHandler$CachedChain.doFilter(ServletHandler.java:1759)
+    org.apache.hadoop.http.NoCacheFilter.doFilter(NoCacheFilter.java:45)
+    org.eclipse.jetty.servlet.ServletHandler$CachedChain.doFilter(ServletHandler.java:1759)
+    org.eclipse.jetty.servlet.ServletHandler.doHandle(ServletHandler.java:582)
+    org.eclipse.jetty.server.handler.ScopedHandler.handle(ScopedHandler.java:143)
+    org.eclipse.jetty.security.SecurityHandler.handle(SecurityHandler.java:548)
+    org.eclipse.jetty.server.session.SessionHandler.doHandle(SessionHandler.java:226)
+    org.eclipse.jetty.server.handler.ContextHandler.doHandle(ContextHandler.java:1180)
+Thread 14 (pool-2-thread-1):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 1
+  Stack:
+    sun.misc.Unsafe.park(Native Method)
+    java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:215)
+    java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:2078)
+    java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1093)
+    java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:809)
+    java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1074)
+    java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1134)
+    java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+    java.lang.Thread.run(Thread.java:750)
+Thread 13 (org.apache.hadoop.util.JvmPauseMonitor$Monitor@707194ba):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 247
+  Stack:
+    java.lang.Thread.sleep(Native Method)
+    org.apache.hadoop.util.JvmPauseMonitor$Monitor.run(JvmPauseMonitor.java:192)
+    java.lang.Thread.run(Thread.java:750)
+Thread 12 (Timer for 'NameNode' metrics system):
+  State: TIMED_WAITING
+  Blocked count: 0
+  Waited count: 13
+  Stack:
+    java.lang.Object.wait(Native Method)
+    java.util.TimerThread.mainLoop(Timer.java:552)
+    java.util.TimerThread.run(Timer.java:505)
+Thread 4 (Signal Dispatcher):
+  State: RUNNABLE
+  Blocked count: 0
+  Waited count: 0
+  Stack:
+Thread 3 (Finalizer):
+  State: WAITING
+  Blocked count: 343
+  Waited count: 344
+  Waiting on java.lang.ref.ReferenceQueue$Lock@37ceb1df
+  Stack:
+    java.lang.Object.wait(Native Method)
+    java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:144)
+    java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:165)
+    java.lang.ref.Finalizer$FinalizerThread.run(Finalizer.java:188)
+Thread 2 (Reference Handler):
+  State: WAITING
+  Blocked count: 22
+  Waited count: 22
+  Waiting on java.lang.ref.Reference$Lock@7c9d8e2
+  Stack:
+    java.lang.Object.wait(Native Method)
+    java.lang.Object.wait(Object.java:502)
+    java.lang.ref.Reference.tryHandlePending(Reference.java:191)
+    java.lang.ref.Reference$ReferenceHandler.run(Reference.java:153)
+Thread 1 (main):
+  State: WAITING
+  Blocked count: 6
+  Waited count: 8
+  Waiting on org.apache.hadoop.ipc.ProtobufRpcEngine$Server@51a5e99f
+  Stack:
+    java.lang.Object.wait(Native Method)
+    java.lang.Object.wait(Object.java:502)
+    org.apache.hadoop.ipc.Server.join(Server.java:3105)
+    org.apache.hadoop.hdfs.server.namenode.NameNodeRpcServer.join(NameNodeRpcServer.java:577)
+    org.apache.hadoop.hdfs.server.namenode.NameNode.join(NameNode.java:986)
+    org.apache.hadoop.hdfs.server.namenode.NameNode.main(NameNode.java:1715)
+ñÑÜÑ€6      i‡Ÿi‡ŸHÔ£Û       J    O^partitionKey=%28http%2Clocalhost%2C9870%29,:http://localhost:9870/stacks necko:classified 1 strongly-framed 1 request-method GET response-head HTTP/1.1 200 OK
+Cache-Control: no-cache
+Expires: Tue, 11 Nov 2025 00:47:27 GMT
+Date: Tue, 11 Nov 2025 00:47:27 GMT, Tue, 11 Nov 2025 00:47:27 GMT
+Pragma: no-cache
+Content-Type: text/plain;charset=utf-8
+X-Content-Type-Options: nosniff
+X-FRAME-OPTIONS: SAMEORIGIN
+X-XSS-Protection: 1; mode=block
+ original-response-headers Date: Tue, 11 Nov 2025 00:47:27 GMT
+Cache-Control: no-cache
+Expires: Tue, 11 Nov 2025 00:47:27 GMT
+Date: Tue, 11 Nov 2025 00:47:27 GMT
+Pragma: no-cache
+Content-Type: text/plain;charset=utf-8
+X-Content-Type-Options: nosniff
+X-FRAME-OPTIONS: SAMEORIGIN
+X-XSS-Protection: 1; mode=block
+Transfer-Encoding: chunked
+ ctid 1 uncompressed-len 0 net-response-time-onstart 136 net-response-time-onstop 197   nM

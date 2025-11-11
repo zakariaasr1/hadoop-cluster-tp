@@ -1,0 +1,1080 @@
+/**
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements.  See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership.  The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License.  You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+(function() {
+  "use strict";
+
+  // The chunk size of tailing the files, i.e., how many bytes will be shown
+  // in the preview.
+  var TAIL_CHUNK_SIZE = 32768;
+
+  //This stores the current directory which is being browsed
+  var current_directory = "";
+
+  function show_err_msg(msg) {
+    $('#alert-panel-body').html(msg);
+    $('#alert-panel').show();
+  }
+
+  $(window).bind('hashchange', function () {
+    $('#alert-panel').hide();
+
+    var dir = decodeURIComponent(window.location.hash.slice(1));
+    if(dir == "") {
+      dir = "/";
+    }
+    if(current_directory != dir) {
+      browse_directory(dir);
+    }
+  });
+
+  function network_error_handler(url) {
+    return function (jqxhr, text, err) {
+      switch(jqxhr.status) {
+        case 401:
+          var msg = '<p>Authentication failed when trying to open ' + url + ': Unauthorized.</p>';
+          break;
+        case 403:
+          if(jqxhr.responseJSON !== undefined && jqxhr.responseJSON.RemoteException !== undefined) {
+            var msg = '<p>' + jqxhr.responseJSON.RemoteException.message + "</p>";
+            break;
+          }
+          var msg = '<p>Permission denied when trying to open ' + url + ': ' + err + '</p>';
+          break;
+        case 404:
+          var msg = '<p>Path does not exist on HDFS or WebHDFS is disabled.  Please check your path or enable WebHDFS</p>';
+          break;
+        default:
+          var msg = '<p>Failed to retrieve data from ' + url + ': ' + err + '</p>';
+        }
+      show_err_msg(msg);
+    };
+  }
+
+  function append_path(prefix, s) {
+    var l = prefix.length;
+    var p = l > 0 && prefix[l - 1] == '/' ? prefix.substring(0, l - 1) : prefix;
+    return p + '/' + s;
+  }
+
+  function get_response(data, type) {
+    return data[type] !== undefined ? data[type] : null;
+  }
+
+  function get_response_err_msg(data) {
+    return data.RemoteException !== undefined ? data.RemoteException.message : "";
+  }
+
+  function delete_path(inode_name, absolute_file_path) {
+    $('#delete-modal-title').text("Delete - " + inode_name);
+    $('#delete-prompt').text("Are you sure you want to delete " + inode_name
+      + " ?");
+
+    $('#delete-button').click(function() {
+      // DELETE /webhdfs/v1/<path>?op=DELETE&recursive=<true|false>
+      var url = '/webhdfs/v1' + encode_path(absolute_file_path) +
+        '?op=DELETE' + '&recursive=true';
+
+      $.ajax(url,
+        { type: 'DELETE'
+        }).done(function(data) {
+          browse_directory(current_directory);
+        }).fail(network_error_handler(url)
+         ).always(function() {
+           $('#delete-modal').modal('hide');
+           $('#delete-button').button('reset');
+        });
+    })
+    $('#delete-modal').modal();
+  }
+
+  /* This method loads the checkboxes on the permission info modal. It accepts
+   * the octal permissions, eg. '644' or '755' and infers the checkboxes that
+   * should be true and false
+   */
+  function view_perm_details(e, filename, abs_path, perms) {
+    $('.explorer-perm-links').popover('destroy');
+    e.popover({html: true, content: $('#explorer-popover-perm-info').html(), trigger: 'focus'})
+      .on('shown.bs.popover', function(e) {
+        var popover = $(this), parent = popover.parent();
+        //Convert octal to binary permissions
+        var bin_perms = parseInt(perms, 8).toString(2);
+        bin_perms = bin_perms.length == 9 ? "0" + bin_perms : bin_perms;
+        parent.find('#explorer-perm-cancel').on('click', function() { popover.popover('destroy'); });
+        parent.find('#explorer-set-perm-button').off().click(function() { set_permissions(abs_path); });
+        parent.find('input[type=checkbox]').each(function(idx, element) {
+          var e = $(element);
+          e.prop('checked', bin_perms.charAt(9 - e.attr('data-bit')) == '1');
+        });
+      })
+      .popover('show');
+  }
+
+  // Use WebHDFS to set permissions on an absolute path
+  function set_permissions(abs_path) {
+    var p = 0;
+    $.each($('.popover .explorer-popover-perm-body input:checked'), function(idx, e) {
+      p |= 1 << (+$(e).attr('data-bit'));
+    });
+
+    var permission_mask = p.toString(8);
+
+    // PUT /webhdfs/v1/<path>?op=SETPERMISSION&permission=<permission>
+    var url = '/webhdfs/v1' + encode_path(abs_path) +
+      '?op=SETPERMISSION' + '&permission=' + permission_mask;
+
+    $.ajax(url, { type: 'PUT'
+      }).done(function(data) {
+        browse_directory(current_directory);
+      }).fail(network_error_handler(url))
+      .always(function() {
+        $('.explorer-perm-links').popover('destroy');
+      });
+  }
+
+  function encode_path(abs_path) {
+    abs_path = encodeURIComponent(abs_path);
+    var re = /%2F/g;
+    return abs_path.replace(re, '/');
+  }
+
+  function view_file_details(path, abs_path) {
+    function show_block_info(blocks) {
+      var menus = $('#file-info-blockinfo-list');
+      menus.empty();
+
+      menus.data("blocks", blocks);
+      menus.change(function() {
+        var d = $(this).data('blocks')[$(this).val()];
+        if (d === undefined) {
+          return;
+        }
+
+        dust.render('block-info', d, function(err, out) {
+          $('#file-info-blockinfo-body').html(out);
+        });
+
+      });
+      for (var i = 0; i < blocks.length; ++i) {
+        var item = $('<option value="' + i + '">Block ' + i + '</option>');
+        menus.append(item);
+      }
+      menus.change();
+    }
+
+    abs_path = encode_path(abs_path);
+    var url = '/webhdfs/v1' + abs_path + '?op=GET_BLOCK_LOCATIONS';
+    $.ajax({url: url, dataType: 'text'}).done(function(data_text) {
+      var data = JSONParseBigNum(data_text);
+      var d = get_response(data, "LocatedBlocks");
+      if (d === null) {
+        show_err_msg(get_response_err_msg(data));
+        return;
+      }
+
+      $('#file-info-tail').hide();
+      $('#file-info-title').text("File information - " + path);
+
+      var download_url = '/webhdfs/v1' + abs_path + '?op=OPEN';
+
+      $('#file-info-download').attr('href', download_url);
+
+      var processPreview = function(url) {
+        url += "&noredirect=true";
+        $.ajax({
+          type: 'GET',
+          url: url,
+          processData: false,
+          crossDomain: true
+        }).done(function(data) {
+          url = data.Location;
+          $.ajax({
+            type: 'GET',
+            url: url,
+            processData: false,
+            crossDomain: true
+          }).always(function(data) {
+            $('#file-info-preview-body').val(data);
+            $('#file-info-tail').show();
+          }).fail(function(jqXHR, textStatus, errorThrown) {
+            show_err_msg("Couldn't preview the file. " + errorThrown);
+          });
+        }).fail(function(jqXHR, textStatus, errorThrown) {
+          show_err_msg("Couldn't find datanode to read file from. " + errorThrown);
+        });
+      }
+
+      $('#file-info-preview-tail').click(function() {
+        var offset = d.fileLength - TAIL_CHUNK_SIZE;
+        var url = offset > 0 ? download_url + '&offset=' + offset : download_url;
+        processPreview(url);
+      });
+      $('#file-info-preview-head').click(function() {
+        var url = d.fileLength > TAIL_CHUNK_SIZE ? download_url + '&length=' + TAIL_CHUNK_SIZE : download_url;
+        processPreview(url);
+      });
+
+      if (d.fileLength > 0) {
+        show_block_info(d.locatedBlocks);
+        $('#file-info-blockinfo-panel').show();
+      } else {
+        $('#file-info-blockinfo-panel').hide();
+      }
+      $('#file-info').modal();
+    }).fail(network_error_handler(url));
+  }
+
+  /**Use X-editable to make fields editable with a nice UI.
+   * elementType is the class of element(s) you want to make editable
+   * op is the WebHDFS operation that will be triggered
+   * parameter is (currently the 1) parameter which will be passed along with
+   *   the value entered by the user
+   */
+  function makeEditable(elementType, op, parameter) {
+    $(elementType).each(function(index, value) {
+      $(this).editable({
+        url: function(params) {
+          var inode_name = $(this).closest('tr').attr('inode-path');
+          var absolute_file_path = append_path(current_directory, inode_name);
+          var url = '/webhdfs/v1' + encode_path(absolute_file_path) + '?op=' +
+            op + '&' + parameter + '=' + encodeURIComponent(params.value);
+
+          return $.ajax(url, { type: 'PUT', })
+            .fail(network_error_handler(url))
+            .done(function() {
+                browse_directory(current_directory);
+             });
+        },
+        error: function(response, newValue) {return "";}
+      });
+    });
+  }
+
+  function func_size_render(data, type, row, meta) {
+    if(type == 'display') {
+      return dust.filters.fmt_bytes(data);
+    }
+    else return data;
+  }
+
+  // Change the format of date-time depending on how old the
+  // the timestamp is. If older than 6 months, no need to be
+  // show exact time.
+  function func_time_render(data, type, row, meta) {
+    if(type == 'display') {
+      var cutoff = moment().subtract(6, 'months').unix() * 1000;
+      if(data < cutoff) {
+        return moment(Number(data)).format('MMM DD YYYY');
+      } else {
+        return moment(Number(data)).format('MMM DD HH:mm');
+      }
+    }
+    return data;
+  }
+
+  function browse_directory(dir) {
+    var HELPERS = {
+      'helper_date_tostring' : function (chunk, ctx, bodies, params) {
+        var value = dust.helpers.tap(params.value, chunk, ctx);
+        return chunk.write('' + moment(Number(value)).format('ddd MMM DD HH:mm:ss ZZ YYYY'));
+      }
+    };
+    var url = '/webhdfs/v1' + encode_path(dir) + '?op=LISTSTATUS';
+    $.get(url, function(data) {
+      var d = get_response(data, "FileStatuses");
+      if (d === null) {
+        show_err_msg(get_response_err_msg(data));
+        return;
+      }
+
+      current_directory = dir;
+      $('#directory').val(dir);
+      window.location.hash = dir;
+      var base = dust.makeBase(HELPERS);
+      dust.render('explorer', base.push(d), function(err, out) {
+        $('#panel').html(out);
+
+
+        $('.explorer-browse-links').click(function() {
+          var type = $(this).attr('inode-type');
+          var path = $(this).closest('tr').attr('inode-path');
+          var abs_path = append_path(current_directory, path);
+          if (type == 'DIRECTORY') {
+            browse_directory(abs_path);
+          } else {
+            view_file_details(path, abs_path);
+          }
+        });
+
+        //Set the handler for changing permissions
+        $('.explorer-perm-links').click(function() {
+          var filename = $(this).closest('tr').attr('inode-path');
+          var abs_path = append_path(current_directory, filename);
+          var perms = $(this).closest('tr').attr('data-permission');
+          view_perm_details($(this), filename, abs_path, perms);
+        });
+
+        makeEditable('.explorer-owner-links', 'SETOWNER', 'owner');
+        makeEditable('.explorer-group-links', 'SETOWNER', 'group');
+        makeEditable('.explorer-replication-links', 'SETREPLICATION', 'replication');
+
+        $('.explorer-entry .glyphicon-trash').click(function() {
+          var inode_name = $(this).closest('tr').attr('inode-path');
+          var absolute_file_path = append_path(current_directory, inode_name);
+          delete_path(inode_name, absolute_file_path);
+        });
+
+        $('#file-selector-all').click(function() {
+          $('.file_selector').prop('checked', $('#file-selector-all')[0].checked );
+        });
+
+        //This needs to be last because it repaints the table
+        $('#table-explorer').dataTable( {
+          'lengthMenu': [ [25, 50, 100, -1], [25, 50, 100, "All"] ],
+          'columns': [
+            { 'orderable' : false }, //select
+            {'searchable': false }, //Permissions
+            null, //Owner
+            null, //Group
+            { 'searchable': false, 'render': func_size_render}, //Size
+            { 'searchable': false, 'render': func_time_render}, //Last Modified
+            { 'searchable': false }, //Replication
+            null, //Block Size
+            null, //Name
+            { 'orderable' : false } //Trash
+          ],
+          "deferRender": true
+        });
+      });
+    }).fail(network_error_handler(url));
+  }
+
+
+  function init() {
+    dust.loadSource(dust.compile($('#tmpl-explorer').html(), 'explorer'));
+    dust.loadSource(dust.compile($('#tmpl-block-info').html(), 'block-info'));
+
+    var b = function() { browse_directory($('#directory').val()); };
+    $('#btn-nav-directory').click(b);
+    //Also navigate to the directory when a user presses enter.
+    $('#directory').on('keyup', function (e) {
+      if (e.which == 13) {
+        browse_directory($('#directory').val());
+      }
+    });
+    var dir = window.location.hash.slice(1);
+    if(dir == "") {
+      window.location.hash = "/";
+    } else {
+      browse_directory(dir);
+    }
+  }
+
+  $('#btn-create-directory').on('show.bs.modal', function(event) {
+    $('#new_directory_pwd').text(current_directory);
+  });
+
+  $('#btn-create-directory-send').click(function () {
+    $(this).prop('disabled', true);
+    $(this).button('complete');
+
+    var url = '/webhdfs/v1' + encode_path(append_path(current_directory,
+      $('#new_directory').val())) + '?op=MKDIRS';
+
+    $.ajax(url, { type: 'PUT' }
+    ).done(function(data) {
+      browse_directory(current_directory);
+    }).fail(network_error_handler(url)
+     ).always(function() {
+       $('#btn-create-directory').modal('hide');
+       $('#btn-create-directory-send').button('reset');
+    });
+  })
+
+  $('#modal-upload-file-button').click(function() {
+    $(this).prop('disabled', true);
+    $(this).button('complete');
+    var files = []
+    var numCompleted = 0
+
+    for(var i = 0; i < $('#modal-upload-file-input').prop('files').length; i++) {
+      (function() {
+        var file = $('#modal-upload-file-input').prop('files')[i];
+        var url = '/webhdfs/v1' + current_directory;
+        url = encode_path(append_path(url, file.name));
+        url += '?op=CREATE&noredirect=true';
+        files.push( { file: file } )
+        files[i].request = $.ajax({
+          type: 'PUT',
+          url: url,
+          processData: false,
+          crossDomain: true
+        });
+      })()
+     }
+    for(var f in files) {
+      (function() {
+        var file = files[f];
+        file.request.done(function(data) {
+          var url = data['Location'];
+          $.ajax({
+            type: 'PUT',
+            url: url,
+            data: file.file,
+            processData: false,
+            crossDomain: true
+          }).always(function(data) {
+            numCompleted++;
+            if(numCompleted == files.length) {
+              reset_upload_button();
+              browse_directory(current_directory);
+            }
+          }).fail(function(jqXHR, textStatus, errorThrown) {
+            numCompleted++;
+            reset_upload_button();
+            show_err_msg("Couldn't upload the file " + file.file.name + ". "+ errorThrown);
+          });
+        }).fail(function(jqXHR, textStatus, errorThrown) {
+          numCompleted++;
+          reset_upload_button();
+          show_err_msg("Couldn't find datanode to write file. " + errorThrown);
+        });
+      })();
+    }
+  });
+
+  //Reset the upload button
+  function reset_upload_button() {
+    $('#modal-upload-file').modal('hide');
+    $('#modal-upload-file-button').button('reset');
+  }
+
+  //Store the list of files which have been checked into session storage
+  function store_selected_files(current_directory) {
+    sessionStorage.setItem("source_directory", current_directory);
+    var selected_files = $("input:checked.file_selector");
+    var selected_file_names = new Array();
+    selected_files.each(function(index) {
+      selected_file_names[index] = $(this).closest('tr').attr('inode-path');
+    })
+    sessionStorage.setItem("selected_file_names", JSON.stringify(selected_file_names));
+    alert("Cut " + selected_file_names.length + " files/directories");
+  }
+
+  //Retrieve the list of files from session storage and rename them to the current
+  //directory
+  function paste_selected_files() {
+    var files = JSON.parse(sessionStorage.getItem("selected_file_names"));
+    var source_directory = sessionStorage.getItem("source_directory");
+    $.each(files, function(index, value) {
+      var url = "/webhdfs/v1"
+        + encode_path(append_path(source_directory, value))
+        + '?op=RENAME&destination='
+        + encode_path(append_path(current_directory, value));
+      $.ajax({
+        type: 'PUT',
+        url: url
+      }).done(function(data) {
+        if(index == files.length - 1) {
+          browse_directory(current_directory);
+        }
+      }).fail(function(jqXHR, textStatus, errorThrown) {
+        show_err_msg("Couldn't move file " + value + ". " + errorThrown);
+      });
+
+    })
+  }
+
+  $('#explorer-cut').click(function() {
+    store_selected_files(current_directory);
+  });
+
+  $('#explorer-paste').click(function() {
+    paste_selected_files();
+  });
+
+
+  init();
+})();
+        hg  xhgóò   20251009121631-8lKg  6;c!   http://localhost:9870/explorer.js      %E  /**
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements.  See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership.  The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License.  You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+(function() {
+  "use strict";
+
+  // The chunk size of tailing the files, i.e., how many bytes will be shown
+  // in the preview.
+  var TAIL_CHUNK_SIZE = 32768;
+
+  //This stores the current directory which is being browsed
+  var current_directory = "";
+
+  function show_err_msg(msg) {
+    $('#alert-panel-body').html(msg);
+    $('#alert-panel').show();
+  }
+
+  $(window).bind('hashchange', function () {
+    $('#alert-panel').hide();
+
+    var dir = decodeURIComponent(window.location.hash.slice(1));
+    if(dir == "") {
+      dir = "/";
+    }
+    if(current_directory != dir) {
+      browse_directory(dir);
+    }
+  });
+
+  function network_error_handler(url) {
+    return function (jqxhr, text, err) {
+      switch(jqxhr.status) {
+        case 401:
+          var msg = '<p>Authentication failed when trying to open ' + url + ': Unauthorized.</p>';
+          break;
+        case 403:
+          if(jqxhr.responseJSON !== undefined && jqxhr.responseJSON.RemoteException !== undefined) {
+            var msg = '<p>' + jqxhr.responseJSON.RemoteException.message + "</p>";
+            break;
+          }
+          var msg = '<p>Permission denied when trying to open ' + url + ': ' + err + '</p>';
+          break;
+        case 404:
+          var msg = '<p>Path does not exist on HDFS or WebHDFS is disabled.  Please check your path or enable WebHDFS</p>';
+          break;
+        default:
+          var msg = '<p>Failed to retrieve data from ' + url + ': ' + err + '</p>';
+        }
+      show_err_msg(msg);
+    };
+  }
+
+  function append_path(prefix, s) {
+    var l = prefix.length;
+    var p = l > 0 && prefix[l - 1] == '/' ? prefix.substring(0, l - 1) : prefix;
+    return p + '/' + s;
+  }
+
+  function get_response(data, type) {
+    return data[type] !== undefined ? data[type] : null;
+  }
+
+  function get_response_err_msg(data) {
+    return data.RemoteException !== undefined ? data.RemoteException.message : "";
+  }
+
+  function delete_path(inode_name, absolute_file_path) {
+    $('#delete-modal-title').text("Delete - " + inode_name);
+    $('#delete-prompt').text("Are you sure you want to delete " + inode_name
+      + " ?");
+
+    $('#delete-button').click(function() {
+      // DELETE /webhdfs/v1/<path>?op=DELETE&recursive=<true|false>
+      var url = '/webhdfs/v1' + encode_path(absolute_file_path) +
+        '?op=DELETE' + '&recursive=true';
+
+      $.ajax(url,
+        { type: 'DELETE'
+        }).done(function(data) {
+          browse_directory(current_directory);
+        }).fail(network_error_handler(url)
+         ).always(function() {
+           $('#delete-modal').modal('hide');
+           $('#delete-button').button('reset');
+        });
+    })
+    $('#delete-modal').modal();
+  }
+
+  /* This method loads the checkboxes on the permission info modal. It accepts
+   * the octal permissions, eg. '644' or '755' and infers the checkboxes that
+   * should be true and false
+   */
+  function view_perm_details(e, filename, abs_path, perms) {
+    $('.explorer-perm-links').popover('destroy');
+    e.popover({html: true, content: $('#explorer-popover-perm-info').html(), trigger: 'focus'})
+      .on('shown.bs.popover', function(e) {
+        var popover = $(this), parent = popover.parent();
+        //Convert octal to binary permissions
+        var bin_perms = parseInt(perms, 8).toString(2);
+        bin_perms = bin_perms.length == 9 ? "0" + bin_perms : bin_perms;
+        parent.find('#explorer-perm-cancel').on('click', function() { popover.popover('destroy'); });
+        parent.find('#explorer-set-perm-button').off().click(function() { set_permissions(abs_path); });
+        parent.find('input[type=checkbox]').each(function(idx, element) {
+          var e = $(element);
+          e.prop('checked', bin_perms.charAt(9 - e.attr('data-bit')) == '1');
+        });
+      })
+      .popover('show');
+  }
+
+  // Use WebHDFS to set permissions on an absolute path
+  function set_permissions(abs_path) {
+    var p = 0;
+    $.each($('.popover .explorer-popover-perm-body input:checked'), function(idx, e) {
+      p |= 1 << (+$(e).attr('data-bit'));
+    });
+
+    var permission_mask = p.toString(8);
+
+    // PUT /webhdfs/v1/<path>?op=SETPERMISSION&permission=<permission>
+    var url = '/webhdfs/v1' + encode_path(abs_path) +
+      '?op=SETPERMISSION' + '&permission=' + permission_mask;
+
+    $.ajax(url, { type: 'PUT'
+      }).done(function(data) {
+        browse_directory(current_directory);
+      }).fail(network_error_handler(url))
+      .always(function() {
+        $('.explorer-perm-links').popover('destroy');
+      });
+  }
+
+  function encode_path(abs_path) {
+    abs_path = encodeURIComponent(abs_path);
+    var re = /%2F/g;
+    return abs_path.replace(re, '/');
+  }
+
+  function view_file_details(path, abs_path) {
+    function show_block_info(blocks) {
+      var menus = $('#file-info-blockinfo-list');
+      menus.empty();
+
+      menus.data("blocks", blocks);
+      menus.change(function() {
+        var d = $(this).data('blocks')[$(this).val()];
+        if (d === undefined) {
+          return;
+        }
+
+        dust.render('block-info', d, function(err, out) {
+          $('#file-info-blockinfo-body').html(out);
+        });
+
+      });
+      for (var i = 0; i < blocks.length; ++i) {
+        var item = $('<option value="' + i + '">Block ' + i + '</option>');
+        menus.append(item);
+      }
+      menus.change();
+    }
+
+    abs_path = encode_path(abs_path);
+    var url = '/webhdfs/v1' + abs_path + '?op=GET_BLOCK_LOCATIONS';
+    $.ajax({url: url, dataType: 'text'}).done(function(data_text) {
+      var data = JSONParseBigNum(data_text);
+      var d = get_response(data, "LocatedBlocks");
+      if (d === null) {
+        show_err_msg(get_response_err_msg(data));
+        return;
+      }
+
+      $('#file-info-tail').hide();
+      $('#file-info-title').text("File information - " + path);
+
+      var download_url = '/webhdfs/v1' + abs_path + '?op=OPEN';
+
+      $('#file-info-download').attr('href', download_url);
+
+      var processPreview = function(url) {
+        url += "&noredirect=true";
+        $.ajax({
+          type: 'GET',
+          url: url,
+          processData: false,
+          crossDomain: true
+        }).done(function(data) {
+          url = data.Location;
+          $.ajax({
+            type: 'GET',
+            url: url,
+            processData: false,
+            crossDomain: true
+          }).always(function(data) {
+            $('#file-info-preview-body').val(data);
+            $('#file-info-tail').show();
+          }).fail(function(jqXHR, textStatus, errorThrown) {
+            show_err_msg("Couldn't preview the file. " + errorThrown);
+          });
+        }).fail(function(jqXHR, textStatus, errorThrown) {
+          show_err_msg("Couldn't find datanode to read file from. " + errorThrown);
+        });
+      }
+
+      $('#file-info-preview-tail').click(function() {
+        var offset = d.fileLength - TAIL_CHUNK_SIZE;
+        var url = offset > 0 ? download_url + '&offset=' + offset : download_url;
+        processPreview(url);
+      });
+      $('#file-info-preview-head').click(function() {
+        var url = d.fileLength > TAIL_CHUNK_SIZE ? download_url + '&length=' + TAIL_CHUNK_SIZE : download_url;
+        processPreview(url);
+      });
+
+      if (d.fileLength > 0) {
+        show_block_info(d.locatedBlocks);
+        $('#file-info-blockinfo-panel').show();
+      } else {
+        $('#file-info-blockinfo-panel').hide();
+      }
+      $('#file-info').modal();
+    }).fail(network_error_handler(url));
+  }
+
+  /**Use X-editable to make fields editable with a nice UI.
+   * elementType is the class of element(s) you want to make editable
+   * op is the WebHDFS operation that will be triggered
+   * parameter is (currently the 1) parameter which will be passed along with
+   *   the value entered by the user
+   */
+  function makeEditable(elementType, op, parameter) {
+    $(elementType).each(function(index, value) {
+      $(this).editable({
+        url: function(params) {
+          var inode_name = $(this).closest('tr').attr('inode-path');
+          var absolute_file_path = append_path(current_directory, inode_name);
+          var url = '/webhdfs/v1' + encode_path(absolute_file_path) + '?op=' +
+            op + '&' + parameter + '=' + encodeURIComponent(params.value);
+
+          return $.ajax(url, { type: 'PUT', })
+            .fail(network_error_handler(url))
+            .done(function() {
+                browse_directory(current_directory);
+             });
+        },
+        error: function(response, newValue) {return "";}
+      });
+    });
+  }
+
+  function func_size_render(data, type, row, meta) {
+    if(type == 'display') {
+      return dust.filters.fmt_bytes(data);
+    }
+    else return data;
+  }
+
+  // Change the format of date-time depending on how old the
+  // the timestamp is. If older than 6 months, no need to be
+  // show exact time.
+  function func_time_render(data, type, row, meta) {
+    if(type == 'display') {
+      var cutoff = moment().subtract(6, 'months').unix() * 1000;
+      if(data < cutoff) {
+        return moment(Number(data)).format('MMM DD YYYY');
+      } else {
+        return moment(Number(data)).format('MMM DD HH:mm');
+      }
+    }
+    return data;
+  }
+
+  function browse_directory(dir) {
+    var HELPERS = {
+      'helper_date_tostring' : function (chunk, ctx, bodies, params) {
+        var value = dust.helpers.tap(params.value, chunk, ctx);
+        return chunk.write('' + moment(Number(value)).format('ddd MMM DD HH:mm:ss ZZ YYYY'));
+      }
+    };
+    var url = '/webhdfs/v1' + encode_path(dir) + '?op=LISTSTATUS';
+    $.get(url, function(data) {
+      var d = get_response(data, "FileStatuses");
+      if (d === null) {
+        show_err_msg(get_response_err_msg(data));
+        return;
+      }
+
+      current_directory = dir;
+      $('#directory').val(dir);
+      window.location.hash = dir;
+      var base = dust.makeBase(HELPERS);
+      dust.render('explorer', base.push(d), function(err, out) {
+        $('#panel').html(out);
+
+
+        $('.explorer-browse-links').click(function() {
+          var type = $(this).attr('inode-type');
+          var path = $(this).closest('tr').attr('inode-path');
+          var abs_path = append_path(current_directory, path);
+          if (type == 'DIRECTORY') {
+            browse_directory(abs_path);
+          } else {
+            view_file_details(path, abs_path);
+          }
+        });
+
+        //Set the handler for changing permissions
+        $('.explorer-perm-links').click(function() {
+          var filename = $(this).closest('tr').attr('inode-path');
+          var abs_path = append_path(current_directory, filename);
+          var perms = $(this).closest('tr').attr('data-permission');
+          view_perm_details($(this), filename, abs_path, perms);
+        });
+
+        makeEditable('.explorer-owner-links', 'SETOWNER', 'owner');
+        makeEditable('.explorer-group-links', 'SETOWNER', 'group');
+        makeEditable('.explorer-replication-links', 'SETREPLICATION', 'replication');
+
+        $('.explorer-entry .glyphicon-trash').click(function() {
+          var inode_name = $(this).closest('tr').attr('inode-path');
+          var absolute_file_path = append_path(current_directory, inode_name);
+          delete_path(inode_name, absolute_file_path);
+        });
+
+        $('#file-selector-all').click(function() {
+          $('.file_selector').prop('checked', $('#file-selector-all')[0].checked );
+        });
+
+        //This needs to be last because it repaints the table
+        $('#table-explorer').dataTable( {
+          'lengthMenu': [ [25, 50, 100, -1], [25, 50, 100, "All"] ],
+          'columns': [
+            { 'orderable' : false }, //select
+            {'searchable': false }, //Permissions
+            null, //Owner
+            null, //Group
+            { 'searchable': false, 'render': func_size_render}, //Size
+            { 'searchable': false, 'render': func_time_render}, //Last Modified
+            { 'searchable': false }, //Replication
+            null, //Block Size
+            null, //Name
+            { 'orderable' : false } //Trash
+          ],
+          "deferRender": true
+        });
+      });
+    }).fail(network_error_handler(url));
+  }
+
+
+  function init() {
+    dust.loadSource(dust.compile($('#tmpl-explorer').html(), 'explorer'));
+    dust.loadSource(dust.compile($('#tmpl-block-info').html(), 'block-info'));
+
+    var b = function() { browse_directory($('#directory').val()); };
+    $('#btn-nav-directory').click(b);
+    //Also navigate to the directory when a user presses enter.
+    $('#directory').on('keyup', function (e) {
+      if (e.which == 13) {
+        browse_directory($('#directory').val());
+      }
+    });
+    var dir = window.location.hash.slice(1);
+    if(dir == "") {
+      window.location.hash = "/";
+    } else {
+      browse_directory(dir);
+    }
+  }
+
+  $('#btn-create-directory').on('show.bs.modal', function(event) {
+    $('#new_directory_pwd').text(current_directory);
+  });
+
+  $('#btn-create-directory-send').click(function () {
+    $(this).prop('disabled', true);
+    $(this).button('complete');
+
+    var url = '/webhdfs/v1' + encode_path(append_path(current_directory,
+      $('#new_directory').val())) + '?op=MKDIRS';
+
+    $.ajax(url, { type: 'PUT' }
+    ).done(function(data) {
+      browse_directory(current_directory);
+    }).fail(network_error_handler(url)
+     ).always(function() {
+       $('#btn-create-directory').modal('hide');
+       $('#btn-create-directory-send').button('reset');
+    });
+  })
+
+  $('#modal-upload-file-button').click(function() {
+    $(this).prop('disabled', true);
+    $(this).button('complete');
+    var files = []
+    var numCompleted = 0
+
+    for(var i = 0; i < $('#modal-upload-file-input').prop('files').length; i++) {
+      (function() {
+        var file = $('#modal-upload-file-input').prop('files')[i];
+        var url = '/webhdfs/v1' + current_directory;
+        url = encode_path(append_path(url, file.name));
+        url += '?op=CREATE&noredirect=true';
+        files.push( { file: file } )
+        files[i].request = $.ajax({
+          type: 'PUT',
+          url: url,
+          processData: false,
+          crossDomain: true
+        });
+      })()
+     }
+    for(var f in files) {
+      (function() {
+        var file = files[f];
+        file.request.done(function(data) {
+          var url = data['Location'];
+          $.ajax({
+            type: 'PUT',
+            url: url,
+            data: file.file,
+            processData: false,
+            crossDomain: true
+          }).always(function(data) {
+            numCompleted++;
+            if(numCompleted == files.length) {
+              reset_upload_button();
+              browse_directory(current_directory);
+            }
+          }).fail(function(jqXHR, textStatus, errorThrown) {
+            numCompleted++;
+            reset_upload_button();
+            show_err_msg("Couldn't upload the file " + file.file.name + ". "+ errorThrown);
+          });
+        }).fail(function(jqXHR, textStatus, errorThrown) {
+          numCompleted++;
+          reset_upload_button();
+          show_err_msg("Couldn't find datanode to write file. " + errorThrown);
+        });
+      })();
+    }
+  });
+
+  //Reset the upload button
+  function reset_upload_button() {
+    $('#modal-upload-file').modal('hide');
+    $('#modal-upload-file-button').button('reset');
+  }
+
+  //Store the list of files which have been checked into session storage
+  function store_selected_files(current_directory) {
+    sessionStorage.setItem("source_directory", current_directory);
+    var selected_files = $("input:checked.file_selector");
+    var selected_file_names = new Array();
+    selected_files.each(function(index) {
+      selected_file_names[index] = $(this).closest('tr').attr('inode-path');
+    })
+    sessionStorage.setItem("selected_file_names", JSON.stringify(selected_file_names));
+    alert("Cut " + selected_file_names.length + " files/directories");
+  }
+
+  //Retrieve the list of files from session storage and rename them to the current
+  //directory
+  function paste_selected_files() {
+    var files = JSON.parse(sessionStorage.getItem("selected_file_names"));
+    var source_directory = sessionStorage.getItem("source_directory");
+    $.each(files, function(index, value) {
+      var url = "/webhdfs/v1"
+        + encode_path(append_path(source_directory, value))
+        + '?op=RENAME&destination='
+        + encode_path(append_path(current_directory, value));
+      $.ajax({
+        type: 'PUT',
+        url: url
+      }).done(function(data) {
+        if(index == files.length - 1) {
+          browse_directory(current_directory);
+        }
+      }).fail(function(jqXHR, textStatus, errorThrown) {
+        show_err_msg("Couldn't move file " + value + ". " + errorThrown);
+      });
+
+    })
+  }
+
+  $('#explorer-cut').click(function() {
+    store_selected_files(current_directory);
+  });
+
+  $('#explorer-paste').click(function() {
+    paste_selected_files();
+  });
+
+
+  init();
+})();
+”ò¿Ÿ˝   E          É‹¸Ñ      TAIL_CHUNK_SIZE    a˛lå      current_directory      ∞—ÆG      show_err_msg   ‘„X      html   ¯2áâ      window	     ‡Õ      bind
+   í„Î
+      hashchange     ∏Ãa      dir    0+QA      location   yá¥n      hash   ÿÖ Ã      slice      £…dÛ      browse_directory   7’VY      network_error_handler      ˝f      append_path"    Gåæ‰      get_response$   ˛w–      get_response_err_msg%   ≤dü      delete_path'    Œ«      absolute_file_path.     ü™‚X      click/       ©=      /webhdfs/v10    óÁ      encode_path5    ‡˙£Œ      fail;   „˛Ï[      view_perm_details=      -ÙéJ      abs_path>   hÑõ      perms@      4›Cõ      popoverH    £aäû	      bin_permsL      Ó4k3      set_permissionsY    2-µ      view_file_detailsZ      ":k      path[   Ú–ƒ      show_block_infob    ≈ .Ï      dustd   d˘
+      block-infot     ¸@{Z      download_urlx   Qá≤ˇ      processPreviewå     èãÈ      makeEditableç   ¡fˆÁ	      parameterñ      \ A      func_size_renderõ   K?˙ª      func_time_render¢   Œ	_g      HELPERS£    ò" p      helper_date_tostring™    ¯iå      ?op=LISTSTATUS¨     ÚÙVj
+      #directoryØ     ≈TN      explorer»   íu`      init…   6Œjì
+      loadSource      ÿMræ      compileÀ    π6∆V      #tmpl-explorerÃ     0py¨      #tmpl-block-infoÕ   J‡(M      #btn-nav-directoryŒ     KH`      keyup–      V©É¥      #btn-create-directory—      ıÎÔ      show.bs.modal‘      ZÓï      #btn-create-directory-sendŸ     ô4ÕI      #modal-upload-file-button⁄      ¥·Pπ      files€      =¬à}      numCompleted›   …«=      file‡   â≥Ôé      reset_upload_buttonÂ    X
+†µ      store_selected_filesË   Ú4∞      source_directoryÎ   ƒ·:Æ      selected_file_names    U8§      paste_selected_filesı   y˜)J      #explorer-cutˆ      Ëidﬁ      #explorer-paste˜    %l7      network_error_handler/<¯    ≈3g      %2F˙    gÊ¿∏      browse_directory/<¸     –“M∆      init/<     I†I Ô%,â                                                                                *                 2      ≥Oåc                             P  P  P  P  P"  P$  P%  P;  PL  P0  PY  På  Pñ  Põ  P  P»  ‡  PÂ  P  P             R `            =  Œ               P¢  PR                b    Ø¬0∞¯     IÙ$KEÆ˙ö         £  á&’™é!´!   *   ƒ      ;Röƒ   n   	                    ø  –   ·;   o   >   –   ·   √   √   u (   (œ   ·Ω   „L   Ê¿   o   u „L	   Ê√   ¿   u y ·ß)`%ê@`ˇˇˇÙP/`ˇˇˇ˜PJJˇˇˇÍPˇˇˇ˚P$P   8   ”`øk8      	                     ø  –   ·o   §ß)`EQ   D  ÑÚKD  °                2        o   –   ·o   –   ·o   –   ·o   –   ·o   –   ·o   – 	  ·o   – 
+  ·o   –   ·o	   –   ·o
+   –   ·o   –   ·o   –   ·o   –   ·o   –   ·o   œ   ·o   –   ·o   –   ·o   –   · Ä–   ·   –   ·Ω    Ω   u „L   Ê   o   y ·Ω       u „L   Ê   o   y ·Ω       u „L   Êo   y ·Ω        u „L   Êo!   y ·Ω    "   u „L   Êo#   y ·Ω    $   u „L   Êo%   y ·¿    y  ·ßˇ∆@`I`K`ˇˇˇˇPˇˇˇÌPDÄ q`P.ˇˇˇÏP `P
+%ˇˇˇ˙PDÄ Ü`P
+$ˇˇˇ˙PDÄ ‰`P
+ˇˇˇ˙P `P
+ˇˇˇ˙PDÄ Ì`PÄÄ   p   ‘îßyp   2                        Ω    æ  u Œ  ·n   œ   ·æ  „L   Ê¿      u §ß `ˇˇˇÌP'`*`
+	ˇˇˇ¯P#QÄ2   ∏  0ôZ∏  (         	       )        Ω   „L   ÊΩ   „L   ÊΩ       u „L   Êu     u y ·Ω   „L   ÊΩ   „L   ÊΩ       u „L   Êu  	   u y ·o
+   œ   ·Ω       u „L   Ê¿   y ·Ω       u „L   Ê   o   y ·Ω   L   L   „L   Êu œ  ·¿     ú$   ô%   Ω   L      O   ·õ   ô(   √    ¿  y ·ô)   ß `[
+Pˇˇˇ‰PˇˇˇP$`[
+Pˇˇˇ‚PˇˇˇPD`*`P
+ˇˇˇ˙PD`PˇˇˇÙPD`ó P(`î `ü `ˇˇˇˇPIP    <   ü–≠<                             o    y  ·ß@`FÄ ˇPPÄÄÄ3ıÿ  pR    p  p
+  p'    p  p  p@  H    p=  >    p  p  pp    p  p  p  p  p   pR    p!  p"  p            d  t  x    p  pZ  =  [  &  p%  p'  p$  p ç  .  p/  p0  p1  p-  p+  p,  p  ¢  3  p4  p7  p8  p=  p>  p<  p?  p›  :  p;  p        ⁄  €  i  f  B  pÎ  E  pF  p  X  D  p⁄  Ë    `  p  p  p  p  p	  p  p  p  p  p#  p(  p)  p*  p2  p@  pA  pC  pë   $    	  
+    p–   —  5  p‘  .  6  pŸ  9  pı  G  pˆ  H  p   `  p  `  p  `î      P‰  /    `   @+  p£  /  ™  $  œ   ,  p5    `b  …     $  À    Ø  Ã  d  3  pÕ  .  ¨   Œ  4  p        ë   /  ˇXÑv                 P   &                         ` 	               ` 	 x                      ˜    ` 	             ` 	         "    ` 	         $    ` 	       %    ` 	                                                              ;    ` 	                                                                                 L    ` 	                                                          z      0        "      Y    ` 	       [                                                	                                                                                                                                               *      å    ` 	 (                 '                                                               ñ    ` 	         õ    ` 	    
+                   £    ` 	 1      ˙    ` 	 -                                                                                             â      »                b    ` 	         ¸    ` 	               ` 	 8            ` 	                                       ?            ` 	                    <                 :                                                                                  ‡    ` 	 G      Â    ` 	                    M          ` 	 I                                                                     ` 	               ` 	 ùH©¿      %E      %E                Ä 0   E  (   E     
+             ;  ä  &  ä                 ¥  ç  ´  ç  !   )           Ä ±  	  ì  	  -   !            Õ  	  ƒ  	  .               %	  ∫	  	  ∫	  D               ”	  
+  æ	  
+  J               ?
+  û
+  "
+  û
+  N              Ä ∂
+  ß  ¢
+  ß  R               ô  Ç  ë  Ç  W   '             í  ”  ä  ”  ^                 z    z  a              Ä Ü    l    m             Ç _  Ê  W  Ê  p   '            è  ±  á  ±  u   B             ˘    Ò    v   F             V  ‹  N  ‹  w   :          Ä W  ’  ?  ’  Ä               ø  ˘  ∑  ˘  Ç   M              T    T  ç               ç  œ  Ö  œ  ê                Ì  e  Ÿ  e  ï             Ä É  G   i  G   õ               ≤  ¸  ö  ¸  ú              D  >  <  >  °                È  3  ·  3  ß   .          Ä û      ñ      µ   7          Ä s  ä  k  ä  ƒ   $            ,  Ò  $  Ò  À                 a  Ë  a  “               p  Â  h  Â  ’                  Ä  ¯  Ä  ÿ               Ω  m  µ  m  ›   2             °  9  ô  9  ‚   2           Ä ì!  f$  ~!  f$  ˜              “!  `$   !  `$  ¯   !           "  $  	"  $  ˙               ¬#  
+$  ∫#  
+$                 /$  P$  '$  P$                É$  %  j$  %                ∞%  È&  ó%  È&              Ä '  à2  Ì&  à2  !              J'  (  A'  (  #  )            p(  a2  h(  a2  )              Ã)  Y2  ƒ)  Y2  4  5           ,*  Ñ+  $*  Ñ+  8  3            Î+  -  „+  -  D  1            $.  ˝.  .  ˝.  O  =             //  ë/  '/  ë/  U  /             ö2  5  ç2  5  o               N3  }3  F3  }3  s               4  m4  4  m4  v  *            A5  É5  95  É5  É  :           ∏5  õ7  Ø5  õ7  á  2             ±6  Í6  ©6  Í6  è              "7  ï7  7  ï7  í             Ç Õ7  .>  ≈7  .>  ò  0             §8  G:  ú8  G:  ü             Ä {:   >  s:   >  Æ               ø:  P=  ∑:  P=  ∞  #            ß;  l<  ü;  l<  ∏              {<  D=  s<  D=  æ              _=  >  W=  >  √              l>  ”>  P>  ”>  Õ             Ä =?  A   ?  A  ”              @  x@  @  x@  ◊  !          Ä ûA  iD  ÅA  iD  ‡              Ä OB  dD  GB  dD  „              gC  ÿC  _C  ÿC  Î              ÁC  [D  ﬂC  [D  Ô              éD  √D  ÜD  √D  ˆ  $             ÏD  E  ‰D  E  ˙  &           5°›G∂…o=∆‹≤o      iãaiãbH÷y       O    O^partitionKey=%28http%2Clocalhost%2C9870%29,:http://localhost:9870/explorer.js strongly-framed 1 request-method GET response-head HTTP/1.1 200 OK
+Last-Modified: Tue, 08 Jan 2019 07:59:01 GMT
+Content-Type: application/javascript
+Accept-Ranges: bytes
+Content-Length: 17701
+Date: Tue, 11 Nov 2025 01:03:29 GMT, Tue, 11 Nov 2025 01:03:29 GMT
+Expires: Tue, 11 Nov 2025 01:03:29 GMT
+Cache-Control: no-cache
+Pragma: no-cache
+X-Content-Type-Options: nosniff
+X-FRAME-OPTIONS: SAMEORIGIN
+X-XSS-Protection: 1; mode=block
+ original-response-headers Date: Tue, 11 Nov 2025 00:47:39 GMT
+Cache-Control: no-cache
+Expires: Tue, 11 Nov 2025 00:47:39 GMT
+Date: Tue, 11 Nov 2025 00:47:39 GMT
+Pragma: no-cache
+X-Content-Type-Options: nosniff
+X-FRAME-OPTIONS: SAMEORIGIN
+X-XSS-Protection: 1; mode=block
+Last-Modified: Tue, 08 Jan 2019 07:59:01 GMT
+Content-Type: application/javascript
+Accept-Ranges: bytes
+Content-Length: 17701
+ ctid 2 uncompressed-len 0 net-response-time-onstart 173 net-response-time-onstop 177 alt-data 1;17701,javascript/moz-script-bytecode-20251009121631-8l alt-data-from-child 1   ¨§
